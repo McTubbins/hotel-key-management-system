@@ -20,7 +20,7 @@ public class KeyCard {
     public String getKeyCode() { return keyCode; }
     public int getRoomNumber() { return roomNumber; }
     public KeyStatus getStatus() { return status; }
-    public LocalDateTime getIssuedAt() { return issuedAt }
+    public LocalDateTime getIssuedAt() { return issuedAt; }
     public void setStatus(KeyStatus status) { this.status = status; }
 
     @Override
