@@ -3,6 +3,7 @@ package com.blakecallaway.hotelkeys.service;
 import com.blakecallaway.hotelkeys.model.KeyCard;
 import com.blakecallaway.hotelkeys.model.KeyStatus;
 import com.blakecallaway.hotelkeys.model.Room;
+import com.blakecallaway.hotelkeys.model.RoomId;
 import com.blakecallaway.hotelkeys.model.RoomStatus;
 import com.blakecallaway.hotelkeys.model.Stay;
 import com.blakecallaway.hotelkeys.repository.InMemoryGuestRepository;
@@ -19,6 +20,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StayServiceTest {
+
+    private static final RoomId R101 = new RoomId("MAIN", 101);
+    private static final RoomId R102 = new RoomId("MAIN", 102);
+    private static final RoomId R103 = new RoomId("MAIN", 103); //maintenance
+    private static final RoomId ANNEX101 = new RoomId("ANNEX", 101);
+
     private InMemoryGuestRepository guestRepo;
     private InMemoryStayRepository stayRepo;
     private InMemoryRoomRepository roomRepo;
@@ -36,10 +43,11 @@ class StayServiceTest {
         keyService = new KeyService(roomRepo, keyRepo);
         service = new StayService(guestRepo, stayRepo, roomRepo, keyService);
 
-        roomRepo.save(new Room(101, 1," Single"));
-        roomRepo.save(new Room(102, 1, "Double"));
+        roomRepo.save(new Room(R101, 1," Single"));
+        roomRepo.save(new Room(R102, 1, "Double"));
+        roomRepo.save(new Room(ANNEX101, 1," Single"));
 
-        Room maintenanceRoom = new Room(103, 1, "Suite");
+        Room maintenanceRoom = new Room(R103, 1, "Suite");
         maintenanceRoom.setStatus(RoomStatus.MAINTENANCE);
         roomRepo.save(maintenanceRoom);
 
@@ -50,16 +58,16 @@ class StayServiceTest {
 
     @Test
     void checkInCreatesStayForGuestAndRoom() {
-        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
         assertEquals("Mike Jordan", stay.getGuest().getName());
-        assertEquals(101, stay.getRoomNumber());
+        assertEquals(R101, stay.getRoomId());
         assertTrue(stay.isActive());
     }
 
     @Test
     void checkInStoresExpectedCheckOutDate() {
-        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
         assertEquals(checkOutDate, stay.getExpectedCheckOut());
         assertEquals(LocalDate.now(), stay.getCheckIn());
@@ -67,40 +75,40 @@ class StayServiceTest {
 
     @Test
     void checkInMarksRoomOccupied() {
-        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
-        assertEquals(RoomStatus.OCCUPIED, roomRepo.findByNumber(101).orElseThrow().getStatus());
+        assertEquals(RoomStatus.OCCUPIED, roomRepo.findById(R101).orElseThrow().getStatus());
     }
 
     @Test
     void checkInIssuesAnActiveKeyForTheRoom() {
-        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
-        List<KeyCard> keys = keyService.getKeysForRoom(101);
+        List<KeyCard> keys = keyService.getKeysForRoom(R101);
         assertEquals(1, keys.size());
         assertEquals(KeyStatus.ACTIVE, keys.get(0).getStatus());
     }
 
     @Test
     void checkInSavesGuestAndStayInRepositories() {
-        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        Stay stay = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
         assertTrue(guestRepo.findById(stay.getGuest().getId()).isPresent());
         assertTrue(stayRepo.findById(stay.getId()).isPresent());
-        assertEquals(1, stayRepo.findByRoom(101).size());
+        assertEquals(1, stayRepo.findByRoom(R101).size());
     }
 
     @Test
     void checkInTrimsGuestName() {
-        Stay stay = service.checkIn("       Mike Jordan        ", "555-5555", "mj@gmail.com", 101, checkOutDate);
+        Stay stay = service.checkIn("       Mike Jordan        ", "555-5555", "mj@gmail.com", R101, checkOutDate);
 
         assertEquals("Mike Jordan", stay.getGuest().getName());
     }
 
     @Test
     void differentCheckInsGetDifferentGuestAndStayIds() {
-        Stay first = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
-        Stay second = service.checkIn("Kobe Bryant", "999-9999", "kb@gmail.com", 102, checkOutDate);
+        Stay first = service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
+        Stay second = service.checkIn("Kobe Bryant", "999-9999", "kb@gmail.com", R102, checkOutDate);
 
         assertNotEquals(first.getId(), second.getId());
         assertNotEquals(first.getGuest().getId(), second.getGuest().getId());
@@ -110,49 +118,63 @@ class StayServiceTest {
 
     @Test
     void blankNameThrows() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn(null, "555-5555", "mj@gmail.com", 101, checkOutDate));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn(null, "555-5555", "mj@gmail.com", R101, checkOutDate));
     }
 
     @Test
     void nullNameThrows() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn(null, "555-5555", "mj@gmail.com", 101, checkOutDate));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn(null, "555-5555", "mj@gmail.com", R101, checkOutDate));
+    }
+
+    @Test
+    void nullRoomThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.checkIn("Sam Lee", "555-0100", "sam@example.com", null, checkOutDate));
     }
 
     @Test
     void nullCheckOutDateThrows() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, null));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, null));
     }
 
     @Test
     void checkOutDateTodayOrEarlierThrows() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, LocalDate.now()));
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, LocalDate.now().minusDays(1)));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, LocalDate.now()));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, LocalDate.now().minusDays(1)));
     }
 
     @Test
     void unknownRoomThrows() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 999, checkOutDate));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", new RoomId("MAIN", 999), checkOutDate));
     }
 
     @Test
-    void occupiedRoomThrows() {
-        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, checkOutDate);
+    void unknownBuildingThrows() {                                           // NEW
+        assertThrows(IllegalArgumentException.class,
+                () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com",
+                        new RoomId("NOPE", 101), checkOutDate));
+    }
 
-        assertThrows(IllegalStateException.class, () -> service.checkIn("Kobe Bryant", "999-9999", "kb@gmail.com", 101, checkOutDate));
+
+    @Test
+    void occupiedRoomThrows() {
+        service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, checkOutDate);
+
+        assertThrows(IllegalStateException.class, () -> service.checkIn("Kobe Bryant", "999-9999", "kb@gmail.com", R101, checkOutDate));
     }
 
     @Test
     void maintenanceRoomThrows() {
-        assertThrows(IllegalStateException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 103, checkOutDate));
+        assertThrows(IllegalStateException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R103, checkOutDate));
     }
 
     //Failed check-ins
 
     @Test
     void failedCheckInForMaintenanceRoomChangesNothing() {
-        assertThrows(IllegalStateException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 103, checkOutDate));
+        assertThrows(IllegalStateException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R103, checkOutDate));
 
-        assertEquals(RoomStatus.MAINTENANCE, roomRepo.findByNumber(103).orElseThrow().getStatus());
+        assertEquals(RoomStatus.MAINTENANCE, roomRepo.findById(R103).orElseThrow().getStatus());
         assertTrue(guestRepo.findAll().isEmpty());
         assertTrue(stayRepo.findAll().isEmpty());
         assertTrue(keyRepo.findAll().isEmpty());
@@ -160,9 +182,9 @@ class StayServiceTest {
 
     @Test
     void failedCheckInForBadDateChangesNothing() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", 101, LocalDate.now()));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("Mike Jordan", "555-5555", "mj@gmail.com", R101, LocalDate.now()));
 
-        assertEquals(RoomStatus.AVAILABLE, roomRepo.findByNumber(101).orElseThrow().getStatus());
+        assertEquals(RoomStatus.AVAILABLE, roomRepo.findById(R101).orElseThrow().getStatus());
         assertTrue(guestRepo.findAll().isEmpty());
         assertTrue(stayRepo.findAll().isEmpty());
         assertTrue(keyRepo.findAll().isEmpty());
@@ -170,9 +192,9 @@ class StayServiceTest {
 
     @Test
     void failedCheckInForBlankNameChangesNothing() {
-        assertThrows(IllegalArgumentException.class, () -> service.checkIn("", "555-5555", "mj@gmail.com", 101, checkOutDate));
+        assertThrows(IllegalArgumentException.class, () -> service.checkIn("", "555-5555", "mj@gmail.com", R101, checkOutDate));
 
-        assertEquals(RoomStatus.AVAILABLE, roomRepo.findByNumber(101).orElseThrow().getStatus());
+        assertEquals(RoomStatus.AVAILABLE, roomRepo.findById(R101).orElseThrow().getStatus());
         assertTrue(guestRepo.findAll().isEmpty());
         assertTrue(stayRepo.findAll().isEmpty());
         assertTrue(keyRepo.findAll().isEmpty());

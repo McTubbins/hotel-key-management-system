@@ -10,11 +10,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class StayTest {
     private Guest guest;
     private Stay stay;
+    private static final RoomId R101 = new RoomId("MAIN", 101);
 
     @BeforeEach
     void setUp() {
         guest = new Guest(1, "Mike Jordan", "555-5555", "mj@gmail.com");
-        stay = new Stay(1, guest, 101, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4));
+        stay = new Stay(1, guest, R101, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4));
     }
 
     @Test
@@ -48,13 +49,18 @@ class StayTest {
 
     @Test
     void staysWithSameIdAreEqual() {
-        Stay same = new Stay(1, guest, 202, LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11));
+        Stay same = new Stay(1, guest, new RoomId("MAIN", 202), LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11));
         assertEquals(stay, same);
     }
 
     @Test
     void staysWithDifferentIdsAreNotEqual() {
-        Stay other = new Stay(2, guest, 101, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4));
+        Stay other = new Stay(2, guest, R101, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4));
         assertNotEquals(stay, other);
+    }
+
+    @Test
+    void stayRemembersItsRoom() {
+        assertEquals(R101, stay.getRoomId());
     }
 }

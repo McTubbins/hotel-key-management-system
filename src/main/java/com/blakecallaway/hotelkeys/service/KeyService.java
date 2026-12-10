@@ -3,11 +3,12 @@ package com.blakecallaway.hotelkeys.service;
 import com.blakecallaway.hotelkeys.model.KeyCard;
 import com.blakecallaway.hotelkeys.model.KeyStatus;
 import com.blakecallaway.hotelkeys.model.Room;
+import com.blakecallaway.hotelkeys.model.RoomId;
 import com.blakecallaway.hotelkeys.model.RoomStatus;
 import com.blakecallaway.hotelkeys.repository.KeyRepository;
 import com.blakecallaway.hotelkeys.repository.RoomRepository;
 
-import java.security.Key;
+import java.util.Optional;
 import java.util.List;
 
 public class KeyService {
@@ -19,21 +20,21 @@ public class KeyService {
         this.keyRepo = keyRepo;
     }
 
-    public KeyCard issueKey(int roomNumber) {
-        Room room = roomRepo.findByNumber(roomNumber).orElseThrow(() -> new IllegalArgumentException("Room " + roomNumber + " not found"));
+    public KeyCard issueKey(RoomId roomId) {
+        Room room = roomRepo.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room " + roomId + " not found"));
 
         if (room.getStatus() == RoomStatus.MAINTENANCE) {
-            throw new IllegalStateException("Room " + roomNumber + " is under maintenance");
+            throw new IllegalStateException("Room " + roomId + " is under maintenance");
         }
 
-        for (KeyCard existing : keyRepo.findByRoom(roomNumber)) {
+        for (KeyCard existing : keyRepo.findByRoom(roomId)) {
             if (existing.getStatus() == KeyStatus.ACTIVE) {
                 existing.setStatus(KeyStatus.REVOKED);
                 keyRepo.save(existing);
             }
         }
 
-        KeyCard card = new KeyCard(roomNumber);
+        KeyCard card = new KeyCard(roomId);
         keyRepo.save(card);
         return card;
     }
@@ -44,7 +45,11 @@ public class KeyService {
         keyRepo.save(key);
     }
 
-    public List<KeyCard> getKeysForRoom(int roomNumber) {
-        return keyRepo.findByRoom(roomNumber);
+    public List<KeyCard> getKeysForRoom(RoomId roomId) {
+        return keyRepo.findByRoom(roomId);
+    }
+
+    public Optional<KeyCard> getActiveKey(RoomId roomId) {
+        return keyRepo.findByRoom(roomId).stream().filter(k -> k.getStatus() == KeyStatus.ACTIVE).findFirst();
     }
 }
