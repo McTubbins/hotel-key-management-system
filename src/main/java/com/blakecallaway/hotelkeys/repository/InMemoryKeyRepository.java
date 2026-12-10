@@ -1,6 +1,8 @@
 package com.blakecallaway.hotelkeys.repository;
 
 import com.blakecallaway.hotelkeys.model.KeyCard;
+import com.blakecallaway.hotelkeys.model.RoomId;
+
 import java.util.*;
 
 public class InMemoryKeyRepository implements KeyRepository {
@@ -17,10 +19,10 @@ public class InMemoryKeyRepository implements KeyRepository {
     }
 
     @Override
-    public List<KeyCard> findByRoom(int roomNumber) {
+    public List<KeyCard> findByRoom(RoomId roomId) {
         List<KeyCard> result = new ArrayList<>();
         for (KeyCard k : keys.values()) {
-            if (k.getRoomNumber() == roomNumber) {
+            if (k.getRoomId().equals(roomId)) {
                 result.add(k);
             }
         }

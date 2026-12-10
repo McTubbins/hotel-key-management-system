@@ -1,7 +1,10 @@
 package com.blakecallaway.hotelkeys.repository;
 
+import com.blakecallaway.hotelkeys.model.RoomId;
 import com.blakecallaway.hotelkeys.model.Stay;
+
 import java.util.*;
+
 public class InMemoryStayRepository implements StayRepository {
     private final Map<Integer, Stay> stays = new HashMap<>();
 
@@ -21,10 +24,10 @@ public class InMemoryStayRepository implements StayRepository {
     }
 
     @Override
-    public List<Stay> findByRoom(int roomNumber) {
+    public List<Stay> findByRoom(RoomId roomId) {
         List<Stay> result = new ArrayList<>();
         for (Stay s : stays.values()) {
-            if (s.getRoomNumber() == roomNumber) {
+            if (s.getRoomId().equals(roomId)) {
                 result.add(s);
             }
         }

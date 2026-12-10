@@ -7,6 +7,7 @@ import com.blakecallaway.hotelkeys.repository.StayRepository;
 import com.blakecallaway.hotelkeys.model.Guest;
 import com.blakecallaway.hotelkeys.model.Stay;
 import com.blakecallaway.hotelkeys.model.Room;
+import com.blakecallaway.hotelkeys.model.RoomId;
 
 import java.time.LocalDate;
 
@@ -25,9 +26,12 @@ public class StayService {
         this.keyService = keyService;
     }
 
-    public Stay checkIn(String name, String phone, String email, int roomNumber, LocalDate expectedCheckOut) {
+    public Stay checkIn(String name, String phone, String email, RoomId roomId, LocalDate expectedCheckOut) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Guest name is required");
+        }
+        if (roomId == null) {                                                // NEW
+            throw new IllegalArgumentException("Room is required");
         }
         if (expectedCheckOut == null) {
             throw new IllegalArgumentException("Expected check-out date is required");
@@ -37,12 +41,12 @@ public class StayService {
             throw new IllegalArgumentException("Check-out date must be after today");
         }
 
-        Room room = roomRepo.findByNumber(roomNumber).orElseThrow(() -> new IllegalArgumentException("Room " + roomNumber + " not found"));
+        Room room = roomRepo.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room " + roomId + " not found"));
         if (room.getStatus() != RoomStatus.AVAILABLE) {
-            throw new IllegalStateException("Room " + roomNumber + " is not available");
+            throw new IllegalStateException("Room " + roomId + " is not available");
         }
 
-        keyService.issueKey(roomNumber);
+        keyService.issueKey(roomId);
 
         Guest guest = new Guest(nextGuestId++, name.trim(), phone, email);
         guestRepo.save(guest);
@@ -50,7 +54,7 @@ public class StayService {
         room.setStatus(RoomStatus.OCCUPIED);
         roomRepo.save(room);
 
-        Stay stay = new Stay(nextStayId++, guest, roomNumber, today, expectedCheckOut);
+        Stay stay = new Stay(nextStayId++, guest, roomId, today, expectedCheckOut);
         stayRepo.save(stay);
         return stay;
     }
