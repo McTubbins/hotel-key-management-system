@@ -27,4 +27,15 @@ class KeyCardTest {
     void keyWithoutRoomIsRejected() {
         assertThrows(NullPointerException.class, () -> new KeyCard(null));
     }
+
+    @Test
+    void keyStoresItsLabel() {
+        assertEquals("Father", new KeyCard(R101, "  Father ").getLabel());
+    }
+
+    @Test
+    void blankOrMissingLabelIsStoredAsNull() {
+        assertNull(new KeyCard(R101).getLabel());
+        assertNull(new KeyCard(R101, "   ").getLabel());
+    }
 }
